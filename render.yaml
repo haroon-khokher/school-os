@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: schoolos-feecollect-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI        # MongoDB Atlas connection string
+        sync: false
+      - key: CLIENT_ORIGIN      # your Vercel URL, e.g. https://schoolos.vercel.app
+        sync: false
+      - key: ENABLE_CRON
+        value: "true"
