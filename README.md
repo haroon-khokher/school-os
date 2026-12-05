@@ -110,7 +110,7 @@ Voucher numbers look like `VCH-202611-GR1001` and are printed on every voucher w
 ## Deployment
 
 1. **Database:** create a MongoDB Atlas cluster, allow Render's IPs (or 0.0.0.0/0), copy the connection string.
-2. **API on Render:** New → Blueprint → this repo (`render.yaml`). Set `MONGODB_URI` and `CLIENT_ORIGIN` (your Vercel URL).
+2. **API on Render:** New → Blueprint → this repo (`render.yaml`). Set `MONGODB_URI` and `PUBLIC_SERVER_FILE` (or `CLIENT_ORIGIN`) to the Vercel URL, such as `https://school-os-ochre.vercel.app`.
    Run `npm run seed` once from the Render shell (or locally with the Atlas URI) to load demo data.
 3. **React on Vercel:** root directory `client`, environment variable `VITE_API_URL=https://<your-render-app>.onrender.com/api`.
    `client/vercel.json` already rewrites all routes to `index.html`.

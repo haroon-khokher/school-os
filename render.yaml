@@ -17,3 +17,5 @@ services:
         sync: false
       - key: ENABLE_CRON
         value: "true"
+      - key: PUBLIC_SERVER_FILE # frontend URL, e.g. https://your-app.vercel.app
+        sync: false
