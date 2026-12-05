@@ -4,10 +4,28 @@ const mongoose = require('mongoose');
 
 let transactionsSupported = false;
 
+function getDatabaseName(uri) {
+  if (typeof uri !== 'string' || !uri) return null;
+  const match = uri.match(/^mongodb(?:\+srv)?:\/\/[^/?#]+\/([^/?#]+)(?:[/?#].*)?$/i);
+  return match ? decodeURIComponent(match[1]).toLowerCase() : null;
+}
+
+function normalizeDatabaseName(uri) {
+  if (typeof uri !== 'string' || !uri) return uri;
+  return uri.replace(/^(mongodb(?:\+srv)?:\/\/[^/?#]+\/)([^/?#]*)([/?#].*)?$/i, (_match, prefix, database, suffix = '') => {
+    return `${prefix}${encodeURIComponent(decodeURIComponent(database).toLowerCase())}${suffix}`;
+  });
+}
+
 async function connectDb(uri) {
+  const databaseName = getDatabaseName(uri);
+  uri = normalizeDatabaseName(uri);
   // runtimeAdapters: MongoDB driver 7 loads `os` with a dynamic import(), which Jest's sandbox rejects
   // ("Missing required sub-document 'driver'" on connect). Handing it the module directly works everywhere.
-  await mongoose.connect(uri, { runtimeAdapters: { os: require('os') } });
+  await mongoose.connect(uri, {
+    ...(databaseName ? { dbName: databaseName } : {}),
+    runtimeAdapters: { os: require('os') },
+  });
   const hello = await mongoose.connection.db.admin().command({ hello: 1 });
   transactionsSupported = Boolean(hello.setName) || hello.msg === 'isdbgrid';
   // Build every declared index (unique student+month voucher, unique GR number, ...) up front.
@@ -51,4 +69,4 @@ async function runInTransaction(fn, lockKey = 'global') {
   }
 }
 
-module.exports = { connectDb, disconnectDb, supportsTransactions, runInTransaction };
+module.exports = { connectDb, disconnectDb, supportsTransactions, runInTransaction, getDatabaseName, normalizeDatabaseName };
