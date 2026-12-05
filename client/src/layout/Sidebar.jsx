@@ -10,7 +10,7 @@ function Item({ item, onNavigate }) {
       to={item.path}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition ${isActive ? "bg-[#EAF2FE] text-[#2563EB]" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
+        `flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition ${isActive ? "bg-[#F1EDFA] text-[#53389E] shadow-sm" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
     >
       <Icon className="h-[18px] w-[18px] shrink-0" />
       <span>{item.label}</span>

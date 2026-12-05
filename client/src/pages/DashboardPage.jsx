@@ -1,95 +1,172 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fetchList, openPdf } from "../api/client";
 import { useAuth } from "../auth/useAuth";
 import { classLabel, monthLabel, rs, shortDate } from "../lib/format";
-import { Badge, Button, Card, EmptyState, PageHeader, QueryBoundary, StatCard, StatusBadge, Table } from "../ui";
+import { Badge, Button, Card, EmptyState, PageHeader, QueryBoundary, StatusBadge, Table } from "../ui";
 
 const STATUS_COLORS = { paid: "#10B981", partial: "#F59E0B", unpaid: "#F43F5E" };
 
 function AdminDashboard({ data }) {
   const { kpis, trend, statusBreakdown, attendanceToday, topDefaulters, recentPayments, focusMonth } = data;
+  const { user } = useAuth();
   const chart = trend.map((t) => ({ ...t, label: monthLabel(t.month) }));
   const pie = statusBreakdown.filter((s) => s.count > 0);
 
+  const quickActions = [
+    { label: "Add student", detail: "Create a new profile", to: "/students", accent: "bg-[#53389E]" },
+    { label: "Collect fee", detail: "Record a payment", to: "/payments", accent: "bg-[#2563EB]" },
+    { label: "Issue vouchers", detail: "Generate monthly fees", to: "/vouchers", accent: "bg-[#F472B6]" },
+  ];
+
   return (
-    <>
-      <PageHeader
-        title="Dashboard"
-        subtitle={`Fee figures for ${monthLabel(focusMonth)}, the latest billed month`}
-        actions={<><Link to="/students"><Button tone="secondary">Add student</Button></Link><Link to="/payments"><Button>Collect fee</Button></Link><Link to="/vouchers"><Button tone="secondary">Issue vouchers</Button></Link></>}
-      />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Active students" value={kpis.students.toLocaleString()} />
-        <StatCard label="Fees billed" value={rs(kpis.billed)} hint={monthLabel(focusMonth)} tone="bg-[#EAF2FE]" />
-        <StatCard label="Fees collected" value={rs(kpis.collected)} hint={`${kpis.collectionRate}% of billed`} tone="bg-[#E7F8F0]" />
-        <StatCard label="Outstanding (all months)" value={rs(kpis.totalOutstanding)} hint={`${rs(kpis.overdueOutstanding)} overdue - ${kpis.defaulterCount} defaulters`} tone="bg-[#FFF1F4]" />
+    <div className="mx-auto max-w-[1500px]">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-[#53389E]">School overview</p>
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}, {user.name?.split(" ")[0] || "Admin"}</h1>
+          <p className="mt-1 text-sm text-slate-500">Here is what is happening across your school today.</p>
+        </div>
+        <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm">
+          {["Week", "Month", "Year"].map((period, index) => (
+            <button key={period} type="button" className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${index === 1 ? "bg-slate-950 text-white shadow-md" : "text-slate-500 hover:bg-slate-50"}`}>{period}</button>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        <Card title="Fees collected vs billed (12 months)" className="xl:col-span-2">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Active students", value: kpis.students.toLocaleString(), hint: "Enrolled accounts", color: "bg-[#EEEAF8]", accent: "text-[#53389E]" },
+          { label: "Fees billed", value: rs(kpis.billed), hint: monthLabel(focusMonth), color: "bg-[#EDF4FF]", accent: "text-[#2563EB]" },
+          { label: "Fees collected", value: rs(kpis.collected), hint: `${kpis.collectionRate}% collection rate`, color: "bg-[#EAF8F3]", accent: "text-[#168B66]" },
+          { label: "Outstanding", value: rs(kpis.totalOutstanding), hint: `${kpis.defaulterCount} defaulters`, color: "bg-[#FFF0F5]", accent: "text-[#D94F82]" },
+        ].map((item) => (
+          <section key={item.label} className={`rounded-[24px] border border-white/70 p-5 ${item.color}`}>
+            <p className="text-sm font-semibold text-slate-600">{item.label}</p>
+            <p className={`mt-3 text-2xl font-extrabold tracking-tight sm:text-[28px] ${item.accent}`}>{item.value}</p>
+            <p className="mt-2 text-xs font-medium text-slate-500">{item.hint}</p>
+          </section>
+        ))}
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(300px,0.72fr)]">
+        <section className="rounded-[28px] border border-slate-200/70 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">Collection performance</h2>
+              <p className="mt-1 text-xs text-slate-500">Billed and collected fees across the last 12 months</p>
+            </div>
+            <div className="flex items-center gap-4 text-xs font-semibold text-slate-500">
+              <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-[#53389E]" />Billed</span>
+              <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-[#F472B6]" />Collected</span>
+            </div>
+          </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chart} margin={{ left: 0, right: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={44} />
-                <Tooltip formatter={(v) => rs(v)} />
-                <Legend />
-                <Bar dataKey="billed" name="Billed" fill="#BFD4FB" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="collected" name="Collected" fill="#2563EB" radius={[4, 4, 0, 0]} />
-              </BarChart>
+              <AreaChart data={chart} margin={{ left: -12, right: 6, top: 12, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="billedFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#53389E" stopOpacity={0.22}/><stop offset="100%" stopColor="#53389E" stopOpacity={0.02}/></linearGradient>
+                  <linearGradient id="collectedFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#F472B6" stopOpacity={0.28}/><stop offset="100%" stopColor="#F472B6" stopOpacity={0.02}/></linearGradient>
+                </defs>
+                <CartesianGrid stroke="#EEF0F5" strokeDasharray="4 4" vertical={false} />
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#94A3B8", fontSize: 11 }} dy={8} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: "#94A3B8", fontSize: 11 }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={44} />
+                <Tooltip formatter={(v) => rs(v)} contentStyle={{ borderRadius: 16, border: "1px solid #E2E8F0", boxShadow: "0 12px 30px rgba(15,23,42,.10)" }} />
+                <Area type="monotone" dataKey="billed" name="Billed" stroke="#53389E" strokeWidth={2.5} fill="url(#billedFill)" />
+                <Area type="monotone" dataKey="collected" name="Collected" stroke="#F472B6" strokeWidth={2.5} fill="url(#collectedFill)" />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
-        </Card>
+        </section>
 
-        <Card title={`Voucher status - ${monthLabel(focusMonth)}`}>
+        <aside className="rounded-[28px] border border-slate-200/70 bg-white p-5 shadow-sm">
+          <div className="mb-4">
+            <h2 className="text-lg font-extrabold text-slate-900">Quick actions</h2>
+            <p className="mt-1 text-xs text-slate-500">The tasks you use most often</p>
+          </div>
+          <div className="space-y-3">
+            {quickActions.map((action) => (
+              <Link key={action.label} to={action.to} className="group flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 transition hover:-translate-y-0.5 hover:border-slate-200 hover:bg-white hover:shadow-md">
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-lg font-black text-white ${action.accent}`}>+</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-slate-800">{action.label}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{action.detail}</span>
+                </span>
+                <span className="text-slate-300 transition group-hover:translate-x-1 group-hover:text-[#53389E]">→</span>
+              </Link>
+            ))}
+          </div>
+        </aside>
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.75fr)]">
+        <section className="rounded-[28px] border border-slate-200/70 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">Top defaulters</h2>
+              <p className="mt-1 text-xs text-slate-500">Highest overdue balances</p>
+            </div>
+            <Link to="/defaulters" className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">View all</Link>
+          </div>
+          {topDefaulters.length === 0 ? <EmptyState title="No defaulters" hint="Every overdue voucher is paid." /> : (
+            <div className="space-y-2">
+              {topDefaulters.slice(0, 5).map((r, index) => (
+                <div key={r.studentId} className="flex items-center gap-3 rounded-2xl border border-slate-100 px-3 py-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EEEAF8] text-xs font-extrabold text-[#53389E]">{index + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-slate-800">{r.student?.name}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{r.student?.grNumber} · {classLabel(r.student)}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-extrabold text-[#D94F82]">{rs(r.outstanding)}</p>
+                    <p className="mt-0.5 text-xs text-slate-400">{r.overdueVouchers} overdue</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-[28px] border border-slate-200/70 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-2 flex items-start justify-between">
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">Voucher status</h2>
+              <p className="mt-1 text-xs text-slate-500">{monthLabel(focusMonth)}</p>
+            </div>
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${attendanceToday.marked ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{attendanceToday.marked ? `${attendanceToday.percentage}% attendance` : "Attendance pending"}</span>
+          </div>
           {pie.length === 0 ? <EmptyState title="No vouchers yet" hint="Issue this month's vouchers first." /> : (
-            <div className="h-72">
+            <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={pie} dataKey="count" nameKey="status" innerRadius={62} outerRadius={95} paddingAngle={2}>
+                  <Pie data={pie} dataKey="count" nameKey="status" innerRadius={58} outerRadius={82} paddingAngle={4} cornerRadius={5}>
                     {pie.map((s) => <Cell key={s.status} fill={STATUS_COLORS[s.status]} />)}
                   </Pie>
-                  <Tooltip /><Legend />
+                  <Tooltip /><Legend iconType="circle" />
                 </PieChart>
               </ResponsiveContainer>
             </div>
           )}
-        </Card>
+        </section>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        <Card title="Attendance today">
-          <p className="text-4xl font-extrabold text-slate-900">{attendanceToday.marked ? `${attendanceToday.percentage}%` : "-"}</p>
-          <p className="mt-1 text-sm text-slate-500">{attendanceToday.marked ? `${attendanceToday.present} of ${attendanceToday.marked} students present` : "No attendance marked yet today"}</p>
-          <p className="mt-4 text-sm text-slate-600">Classes marked: <b>{attendanceToday.sectionsMarked}</b> of {attendanceToday.totalSections}</p>
-        </Card>
-
-        <Card title="Top defaulters" action={<Link to="/defaulters" className="text-sm font-semibold text-blue-600">View all</Link>} className="xl:col-span-2">
-          {topDefaulters.length === 0 ? <EmptyState title="No defaulters" hint="Every overdue voucher is paid." /> : (
-            <Table rows={topDefaulters} rowKey={(r) => r.studentId} columns={[
-              { header: "Student", cell: (r) => <><b>{r.student?.name}</b><span className="block text-xs text-slate-500">{r.student?.grNumber} - {classLabel(r.student)}</span></> },
-              { header: "Overdue vouchers", cell: (r) => r.overdueVouchers },
-              { header: "Outstanding", align: "right", cell: (r) => <b className="text-rose-600">{rs(r.outstanding)}</b> },
-            ]} />
-          )}
-        </Card>
-      </div>
-
-      <Card title="Recent payments" className="mt-6">
+      <section className="mt-5 rounded-[28px] border border-slate-200/70 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-4 flex items-start justify-between">
+          <div><h2 className="text-lg font-extrabold text-slate-900">Recent payments</h2><p className="mt-1 text-xs text-slate-500">Latest fee transactions</p></div>
+          <Link to="/payments" className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">View payments</Link>
+        </div>
         {recentPayments.length === 0 ? <EmptyState title="No payments yet" /> : (
-          <Table rows={recentPayments} columns={[
-            { header: "Receipt", cell: (p) => <button type="button" onClick={() => openPdf(`/payments/${p._id}/receipt`)} className="font-semibold text-blue-600 hover:underline">{p.receiptNo}</button> },
-            { header: "Student", cell: (p) => `${p.studentId?.name} (${p.studentId?.grNumber})` },
+          <Table rows={recentPayments.slice(0, 6)} columns={[
+            { header: "Receipt", cell: (p) => <button type="button" onClick={() => openPdf(`/payments/${p._id}/receipt`)} className="font-bold text-[#53389E] hover:underline">{p.receiptNo}</button> },
+            { header: "Student", cell: (p) => <><b>{p.studentId?.name}</b><span className="block text-xs text-slate-400">{p.studentId?.grNumber}</span></> },
             { header: "Method", cell: (p) => <Badge tone="blue">{p.method}</Badge> },
             { header: "Date", cell: (p) => shortDate(p.paidAt) },
-            { header: "Amount", align: "right", cell: (p) => <b>{rs(p.amount)}</b> },
+            { header: "Amount", align: "right", cell: (p) => <b className="text-slate-900">{rs(p.amount)}</b> },
           ]} />
         )}
-      </Card>
-    </>
+      </section>
+    </div>
   );
 }
 

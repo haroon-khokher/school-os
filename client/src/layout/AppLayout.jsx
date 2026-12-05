@@ -9,7 +9,7 @@ export default function AppLayout() {
   const live = useRealtime(true);
 
   return (
-    <div className="flex min-h-screen bg-[#F4F6FA] text-slate-800">
+    <div className="flex min-h-screen bg-[#FAF9FC] text-slate-800">
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header onMenu={() => setMenuOpen(true)} live={live} />
