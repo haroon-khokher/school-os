@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const configured = String(import.meta.env.VITE_API_URL || "http://localhost:5000/api").trim().replace(/\/$/, "");
+const configured = String(import.meta.env.VITE_API_URL|| "https://school-os-1-0r7g.onrender.com/api" || "http://localhost:5000/api").trim().replace(/\/$/, "");
 
 export const API_URL = configured;
 export const SERVER_ORIGIN = configured.replace(/\/api$/, "");
