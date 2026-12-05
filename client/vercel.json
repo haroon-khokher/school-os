@@ -1,3 +1,7 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://school-os-1-0r7g.onrender.com/api/:path*" },
+    { "source": "/socket.io/:path*", "destination": "https://school-os-1-0r7g.onrender.com/socket.io/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

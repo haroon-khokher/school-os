@@ -1,12 +1,11 @@
 import axios from "axios";
 
 const configured = String(
-  import.meta.env.VITE_API_URL
-  || (import.meta.env.PROD ? "https://school-os-1-0r7g.onrender.com/api" : "http://localhost:5000/api")
+  import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5000/api")
 ).trim().replace(/\/$/, "");
 
 export const API_URL = configured;
-export const SERVER_ORIGIN = configured.replace(/\/api$/, "");
+export const SERVER_ORIGIN = configured === "/api" ? (typeof window !== "undefined" ? window.location.origin : "") : configured.replace(/\/api$/, "");
 
 export const api = axios.create({ baseURL: configured, withCredentials: true, timeout: 20000 });
 

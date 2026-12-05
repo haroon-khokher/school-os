@@ -24,4 +24,15 @@ describe('production environment configuration', () => {
     });
     expect(env.clientOrigins).toEqual(['https://one.example.com', 'https://two.example.com']);
   });
+
+  test('detects Render production hosting when NODE_ENV is omitted', () => {
+    const env = loadEnv({
+      RENDER: 'true',
+      MONGODB_URI: 'mongodb+srv://user:pass@cluster.mongodb.net/schoolos_db',
+      JWT_SECRET: 'a-production-secret-that-is-at-least-32-characters',
+      PUBLIC_SERVER_FILE: 'https://school-os-ochre.vercel.app',
+      ENABLE_CRON: 'false',
+    });
+    expect(env.isProduction).toBe(true);
+  });
 });

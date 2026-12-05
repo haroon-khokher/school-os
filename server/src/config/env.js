@@ -27,13 +27,13 @@ function loadEnv(source = process.env) {
     throw new Error(`Invalid environment: ${problems}`);
   }
   const env = parsed.data;
-  if (env.NODE_ENV === 'production' && (!env.JWT_SECRET || env.JWT_SECRET.length < 32)) {
+  if ((env.NODE_ENV === 'production' || source.RENDER === 'true') && (!env.JWT_SECRET || env.JWT_SECRET.length < 32)) {
     throw new Error('JWT_SECRET must be set to at least 32 random characters in production');
   }
-  if (env.NODE_ENV === 'production' && !env.MONGODB_URI) {
+  if ((env.NODE_ENV === 'production' || source.RENDER === 'true') && !env.MONGODB_URI) {
     throw new Error('MONGODB_URI is required in production');
   }
-  const isProduction = env.NODE_ENV === 'production';
+  const isProduction = env.NODE_ENV === 'production' || source.RENDER === 'true';
   const configuredOrigin = env.PUBLIC_SERVER_FILE || env.CLIENT_ORIGIN;
   const originSource = configuredOrigin || (isProduction ? '' : 'http://localhost:5173');
   const clientOrigins = originSource.split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
