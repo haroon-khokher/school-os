@@ -19,6 +19,41 @@ async function main() {
 
   const cronJob = env.ENABLE_CRON === 'true' ? scheduleMonthlyVouchers() : null;
 
+  server.on('error', (err) => {
+    if (err.code !== 'EADDRINUSE') {
+      console.error('Server failed:', err);
+      process.exit(1);
+      return;
+    }
+
+    const probe = http.get(`http://127.0.0.1:${env.PORT}/api/health`, (response) => {
+      let body = '';
+      response.on('data', (chunk) => { body += chunk; });
+      response.on('end', async () => {
+        if (response.statusCode === 200 && body.includes('"status":"ok"')) {
+          console.log(`SchoolOS API is already running on http://localhost:${env.PORT}`);
+          await disconnectDb();
+          process.exit(0);
+          return;
+        }
+        console.error(`Port ${env.PORT} is occupied by another process. Stop it or set PORT to a different value.`);
+        await disconnectDb();
+        process.exit(1);
+      });
+    });
+
+    probe.setTimeout(3000, () => {
+      probe.destroy();
+      console.error(`Port ${env.PORT} is occupied and the existing service did not respond to the health check.`);
+      process.exit(1);
+    });
+    probe.on('error', async () => {
+      console.error(`Port ${env.PORT} is occupied by another process. Stop it or set PORT to a different value.`);
+      await disconnectDb();
+      process.exit(1);
+    });
+  });
+
   server.listen(env.PORT, () => {
     console.log(`SchoolOS API listening on http://localhost:${env.PORT}`);
   });
