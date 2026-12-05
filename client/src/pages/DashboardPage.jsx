@@ -28,7 +28,7 @@ function AdminDashboard({ data }) {
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}, {user.name?.split(" ")[0] || "Admin"}</h1>
           <p className="mt-1 text-sm text-slate-500">Here is what is happening across your school today.</p>
         </div>
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm">
+        <div className="flex items-center rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm">
           {["Week", "Month", "Year"].map((period, index) => (
             <button key={period} type="button" className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${index === 1 ? "bg-slate-950 text-white shadow-md" : "text-slate-500 hover:bg-slate-50"}`}>{period}</button>
           ))}
